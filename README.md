@@ -106,4 +106,15 @@ Use the [`set_*`](https://github.com/bluerobotics/ping-protocol#set) messages (e
     myPing.set_speed_of_sound(1450000)
 ```
 
+The speed of sound depends on the water the device is in. `estimate_v_sound()` estimates it (in m/s) from the depth (m), temperature (°C) and salinity (parts per thousand) of the water, remembering any values from previous calls (initially 0 m, 25 °C and seawater). See [`brping/water.py`](brping/water.py) for the equation used and its range of validity.
+
+```py
+    from brping import water
+
+    # 12 °C freshwater at 5 m depth
+    v_sound = myPing.estimate_v_sound(depth=5, temperature=12,
+                                      salinity=water.estimate_salinity_from_type("freshwater"))
+    myPing.set_speed_of_sound(round(v_sound * 1000))  # Ping1D expects mm/s
+```
+
 See the [doxygen](https://docs.bluerobotics.com/ping-python/) documentation for complete API documentation.

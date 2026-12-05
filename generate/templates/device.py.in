@@ -10,6 +10,7 @@
 
 from brping import definitions
 from brping import pingmessage
+from brping import water
 from collections import deque
 import serial
 import socket
@@ -40,6 +41,11 @@ class PingDevice(object):
         # IO device
         self.iodev = None
         self.server_address = None
+
+        ## Water properties used by estimate_v_sound(), updated with each call
+        self._water_depth = 0  # m
+        self._water_temperature = 25  # degrees Celsius
+        self._water_salinity = water.estimate_salinity_from_type("seawater")  # ppt
 
     ##
     # @brief Do the connection via an serial link
@@ -211,6 +217,29 @@ class PingDevice(object):
             return False
 
         return True
+
+    ##
+    # @brief Estimate the speed of sound in the water the device is in,
+    # from the depth, temperature and salinity of the water.\n
+    # Arguments that are not given (None) keep their previous value, which starts as
+    # depth=0 m, temperature=25 degrees Celsius and seawater salinity (35 ppt).
+    # See water.estimate_sound_speed() for the equation and its range of validity.
+    #
+    # @param depth: depth below the water surface, in metres
+    # @param temperature: water temperature, in degrees Celsius
+    # @param salinity: water salinity, in parts per thousand (ppt).
+    # See water.estimate_salinity_from_type() for typical values (e.g. "freshwater")
+    #
+    # @return The estimated speed of sound, in m/s.
+    # Multiply by 1000 for devices that expect mm/s, e.g. set_speed_of_sound(round(v_sound * 1000))
+    def estimate_v_sound(self, depth=None, temperature=None, salinity=None):
+        if depth is not None:
+            self._water_depth = depth
+        if temperature is not None:
+            self._water_temperature = temperature
+        if salinity is not None:
+            self._water_salinity = salinity
+        return water.estimate_sound_speed(self._water_depth, self._water_temperature, self._water_salinity)
 
     ##
     # @brief Dump object into string representation.
